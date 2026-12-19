@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'providers/auth_provider.dart';
+import 'providers/books_provider.dart';
+import 'providers/cart_provider.dart';
+import 'providers/language_provider.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+
+void main() {
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => BooksProvider()),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => LanguageProvider()),
+      ],
+      child: const MyApp(),
+    ),
+  );
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const primaryBlue = Color(0xFF0284C7);
+    const backgroundLight = Color(0xFFF8FAFC);
+
+    final auth = context.watch<AuthProvider>();
+    final lang = context.watch<LanguageProvider>();
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: lang.isArabic ? 'مكتبة الجامعة' : 'University Library',
+      locale: lang.locale,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: backgroundLight,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primaryBlue,
+          primary: primaryBlue,
+          surface: backgroundLight,
+        ),
+      ),
+      home: auth.isLoggedIn ? const HomeScreen() : const LoginScreen(),
+    );
+  }
+}
