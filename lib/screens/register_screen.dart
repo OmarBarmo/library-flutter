@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
+import 'package:flutter/services.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -231,14 +232,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               child: TextFormField(
                                 controller: _phoneController,
                                 keyboardType: TextInputType.phone,
-                                decoration: _inputDecoration(
-                                  hint: '0933445566',
-                                  icon: Icons.phone_iphone_rounded,
-                                  primaryBlue: primaryBlue,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly, // يمنع كتابة أي شي غير الأرقام
+                                  LengthLimitingTextInputFormatter(10),   // يحدد الحد الأقصى بـ 10 أرقام
+                                ],
+                                decoration: InputDecoration(
+                                  labelText: isAr ? 'رقم الهاتف' : 'Phone Number',
+                                  hintText: '09XXXXXXXX',
+                                  prefixIcon: const Icon(Icons.phone_outlined),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                                 ),
-                                validator: (v) => (v == null || v.trim().isEmpty)
-                                    ? (isAr ? 'أدخل رقم الهاتف' : 'Enter phone number')
-                                    : null,
+                                validator: (value) {
+                                  final phone = value?.trim() ?? '';
+                                  if (phone.isEmpty) {
+                                    return isAr ? 'الرجاء إدخال رقم الهاتف' : 'Please enter phone number';
+                                  }
+                                  if (!RegExp(r'^09[0-9]+$').hasMatch(phone)) {
+                                    return isAr
+                                        ? 'يجب أن يبدأ الرقم بـ 09 ويكون أرقام فقط'
+                                        : 'Phone must start with 09 and contain digits only';
+                                  }
+                                  if (phone.length != 10) {
+                                    return isAr
+                                        ? 'يجب أن يتكون رقم الهاتف من 10 أرقام'
+                                        : 'Phone number must be 10 digits';
+                                  }
+                                  return null;
+                                },
                               ),
                             ),
                             const SizedBox(height: 16),

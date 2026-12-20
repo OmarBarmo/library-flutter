@@ -5,6 +5,12 @@ import '../providers/auth_provider.dart';
 import '../providers/books_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/language_provider.dart';
+import '../providers/notifications_provider.dart';
+import 'book_details_screen.dart';
+import 'cart_screen.dart';
+import 'my_orders_screen.dart';
+import 'notifications_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,95 +28,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _showBookDetails(Map<String, dynamic> book, bool isAr) {
-    const primaryBlue = Color(0xFF0284C7);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) {
-        return Directionality(
-          textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 26),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  '${book['category']}',
-                  style: const TextStyle(
-                    color: primaryBlue,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${book['title']}',
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isAr ? 'المؤلف: ${book['author']}' : 'Author: ${book['author']}',
-                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  '${book['description']}',
-                  style: const TextStyle(
-                    color: Color(0xFF334155),
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    _InfoPill(
-                      label: isAr ? 'السعر' : 'Price',
-                      value: isAr ? '${book['price']} ل.س' : '${book['price']} SYP',
-                    ),
-                    const SizedBox(width: 10),
-                    _InfoPill(
-                      label: isAr ? 'المتوفر' : 'Stock',
-                      value: isAr ? '${book['quantity']} نسخ' : '${book['quantity']} copies',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showPlaceholderAction(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     const primaryBlue = Color(0xFF0284C7);
@@ -119,9 +36,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final auth = context.watch<AuthProvider>();
     final booksProvider = context.watch<BooksProvider>();
+    final cartProvider = context.watch<CartProvider>();
+    final notifProvider = context.watch<NotificationsProvider>();
     final lang = context.watch<LanguageProvider>();
     final isAr = lang.isArabic;
 
+    final userId = auth.currentUser?['id'] as int?;
+    final unreadCount = notifProvider.unreadCount(userId);
     final books = booksProvider.filteredBooks;
 
     return Directionality(
@@ -177,24 +98,81 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     IconButton(
                       tooltip: isAr ? 'الحساب' : 'Account',
-                      onPressed: () => _showPlaceholderAction(
-                        isAr ? 'واجهة الحساب قريباً' : 'Account screen coming soon',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ProfileScreen()),
                       ),
                       icon: const Icon(Icons.person_outline_rounded, color: Colors.white),
                     ),
-                    IconButton(
-                      tooltip: isAr ? 'السلة' : 'Cart',
-                      onPressed: () => _showPlaceholderAction(
-                        isAr ? 'واجهة السلة قريباً' : 'Cart screen coming soon',
-                      ),
-                      icon: const Icon(Icons.shopping_bag_outlined, color: Colors.white),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: isAr ? 'السلة' : 'Cart',
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const CartScreen()),
+                          ),
+                          icon: const Icon(
+                            Icons.shopping_bag_outlined,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (cartProvider.totalQuantity > 0)
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE11D48),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                '${cartProvider.totalQuantity}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: isAr ? 'الإشعارات' : 'Notifications',
-                      onPressed: () => _showPlaceholderAction(
-                        isAr ? 'واجهة الإشعارات قريباً' : 'Notifications coming soon',
-                      ),
-                      icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: isAr ? 'الإشعارات' : 'Notifications',
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (unreadCount > 0)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              width: 9,
+                              height: 9,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFACC15),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     TextButton(
                       onPressed: lang.toggleLanguage,
@@ -223,7 +201,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   hintText: isAr
                       ? 'ابحث عن كتاب أو مؤلف...'
                       : 'Search by title or author...',
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B)),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: Color(0xFF64748B),
+                  ),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
                       : IconButton(
@@ -253,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
                 itemCount: booksProvider.categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final category = booksProvider.categories[index];
                   final selected = booksProvider.selectedCategory == category;
@@ -288,14 +269,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                 itemCount: books.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final book = Map<String, dynamic>.from(books[index]);
-                  final isFav = book['is_favorite'] == true;
+                  final book = books[index];
                   final bookId = book['id'] as int;
 
                   return InkWell(
-                    onTap: () => _showBookDetails(book, isAr),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BookDetailsScreen(bookId: bookId),
+                      ),
+                    ),
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
                       padding: const EdgeInsets.all(14),
@@ -365,17 +350,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          IconButton(
-                            onPressed: () =>
-                                context.read<BooksProvider>().toggleFavorite(bookId),
-                            icon: Icon(
-                              isFav
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: isFav
-                                  ? const Color(0xFFE11D48)
-                                  : const Color(0xFF94A3B8),
-                            ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: Color(0xFF94A3B8),
                           ),
                         ],
                       ),
@@ -393,8 +370,9 @@ class _HomeScreenState extends State<HomeScreen> {
           unselectedItemColor: const Color(0xFF64748B),
           onTap: (index) {
             if (index == 1) {
-              _showPlaceholderAction(
-                isAr ? 'واجهة طلباتي قريباً' : 'My Orders screen coming soon',
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
               );
             }
           },
@@ -408,45 +386,6 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.receipt_long_outlined),
               activeIcon: const Icon(Icons.receipt_long_rounded),
               label: isAr ? 'طلباتي' : 'My Orders',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoPill extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoPill({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
-              ),
             ),
           ],
         ),

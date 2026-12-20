@@ -5,10 +5,14 @@ class BooksProvider extends ChangeNotifier {
   String selectedCategory = 'الكل';
   String searchQuery = '';
 
-  List<String> get categories => MockData.categories;
+  List <String> get categories => MockData.categories;
+
+  List get allBooks =>
+      MockData.books.map((b) => Map<String, dynamic>.from(b)).toList();
 
   List get filteredBooks {
-    return MockData.books.where((book) {
+    return MockData.books
+        .where((book) {
       final matchCategory =
           selectedCategory == 'الكل' || book['category'] == selectedCategory;
 
@@ -19,11 +23,25 @@ class BooksProvider extends ChangeNotifier {
       final matchSearch = title.contains(query) || author.contains(query);
 
       return matchCategory && matchSearch;
-    }).toList();
+    })
+        .map((b) => Map<String, dynamic>.from(b))
+        .toList();
   }
 
   List get favoriteBooks {
-    return MockData.books.where((b) => b['is_favorite'] == true).toList();
+    return MockData.books
+        .where((b) => b['is_favorite'] == true)
+        .map((b) => Map<String, dynamic>.from(b))
+        .toList();
+  }
+
+  Map<String, dynamic>? findBookById(int bookId) {
+    try {
+      final found = MockData.books.firstWhere((b) => b['id'] == bookId);
+      return Map<String, dynamic>.from(found);
+    } catch (_) {
+      return null;
+    }
   }
 
   void selectCategory(String category) {

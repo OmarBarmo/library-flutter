@@ -5,6 +5,8 @@ import 'providers/auth_provider.dart';
 import 'providers/books_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/language_provider.dart';
+import 'providers/notifications_provider.dart';
+import 'providers/orders_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
@@ -16,6 +18,8 @@ void main() {
         ChangeNotifierProvider(create: (_) => BooksProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
+        ChangeNotifierProvider(create: (_) => OrdersProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
       ],
       child: const MyApp(),
     ),
