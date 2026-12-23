@@ -9,11 +9,14 @@ import 'providers/notifications_provider.dart';
 import 'providers/orders_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'providers/theme_provider.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => BooksProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
@@ -31,8 +34,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const backgroundLight = Color(0xFFF8FAFC);
+    final themeProvider = context.watch<ThemeProvider>();
+    // const primaryBlue = Color(0xFF0284C7);
+    // const backgroundLight = Color(0xFFF8FAFC);
 
     final auth = context.watch<AuthProvider>();
     final lang = context.watch<LanguageProvider>();
@@ -41,15 +45,18 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: lang.isArabic ? 'مكتبة الجامعة' : 'University Library',
       locale: lang.locale,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: backgroundLight,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryBlue,
-          primary: primaryBlue,
-          surface: backgroundLight,
-        ),
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeProvider.themeMode,
+      // theme: ThemeData(
+      //   useMaterial3: true,
+      //   scaffoldBackgroundColor: backgroundLight,
+      //   colorScheme: ColorScheme.fromSeed(
+      //     seedColor: primaryBlue,
+      //     primary: primaryBlue,
+      //     surface: backgroundLight,
+      //   ),
+      // ),
       home: auth.isLoggedIn ? const HomeScreen() : const LoginScreen(),
     );
   }

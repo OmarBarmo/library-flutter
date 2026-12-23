@@ -18,9 +18,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
     final auth = context.watch<AuthProvider>();
     final ordersProvider = context.watch<OrdersProvider>();
     final lang = context.watch<LanguageProvider>();
@@ -30,7 +28,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     final archived = ordersProvider.archiveOrdersForUser(userId).where((order) {
       if (_query.trim().isEmpty) return true;
       final q = _query.toLowerCase();
-      final items = List .from(order['items'] as List? ?? []);
+      final items = List.from(order['items'] as List? ?? []);
       final matchOrder = order['id'].toString().contains(q);
       final matchBook = items.any(
             (i) => i['title'].toString().toLowerCase().contains(q),
@@ -41,10 +39,10 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: AppBar(
-          backgroundColor: primaryBlue,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           title: Text(
             isAr ? 'أرشيف الكتب المستعارة (عرض فقط)' : 'Archive (Read-only)',
           ),
@@ -59,11 +57,26 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                   hintText: isAr
                       ? 'ابحث في الأرشيف برقم الطلب أو اسم الكتاب...'
                       : 'Search archive by order # or book...',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colorScheme.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: colorScheme.outlineVariant),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: colorScheme.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: colorScheme.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -73,7 +86,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                   ? Center(
                 child: Text(
                   isAr ? 'لا توجد سجلات في الأرشيف' : 'No archived orders',
-                  style: const TextStyle(color: Color(0xFF64748B)),
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
               )
                   : ListView.separated(
@@ -88,19 +101,23 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: colorScheme.surface,
+                      border: Border.all(color: colorScheme.outlineVariant),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               '${isAr ? 'طلب' : 'Order'} #${order['id']}',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
+                              style: TextStyle(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             OrderStatusBadge(status: '${order['status']}'),
                           ],
@@ -108,16 +125,19 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                         const SizedBox(height: 6),
                         Text(
                           '${order['created_at']} • ${order['payment_status']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 8),
                         ...items.map(
                               (item) => Text(
                             '• ${item['title']} (إرجاع: ${item['return_date']})',
-                            style: const TextStyle(fontSize: 13),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ],

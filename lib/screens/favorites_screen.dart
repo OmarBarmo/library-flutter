@@ -10,9 +10,7 @@ class FavoritesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
     final booksProvider = context.watch<BooksProvider>();
     final lang = context.watch<LanguageProvider>();
     final isAr = lang.isArabic;
@@ -21,32 +19,32 @@ class FavoritesScreen extends StatelessWidget {
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: AppBar(
-          backgroundColor: primaryBlue,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           title: Text(isAr ? 'قائمة المفضلة' : 'Favorites'),
         ),
         body: favorites.isEmpty
             ? Center(
           child: Text(
             isAr ? 'لا توجد كتب في المفضلة' : 'No favorite books yet',
-            style: const TextStyle(color: Color(0xFF64748B)),
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
           ),
         )
             : ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: favorites.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final book = Map<String, dynamic>.from(favorites[index]);
             final bookId = book['id'] as int;
 
             return ListTile(
-              tileColor: Colors.white,
+              tileColor: colorScheme.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: BorderSide(color: colorScheme.outlineVariant),
               ),
               onTap: () => Navigator.push(
                 context,
@@ -54,15 +52,27 @@ class FavoritesScreen extends StatelessWidget {
                   builder: (_) => BookDetailsScreen(bookId: bookId),
                 ),
               ),
-              leading: const Icon(Icons.menu_book_rounded, color: primaryBlue),
+              leading: Icon(
+                Icons.menu_book_rounded,
+                color: colorScheme.primary,
+              ),
               title: Text(
                 '${book['title']}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
+                ),
               ),
-              subtitle: Text('${book['author']} • ${book['price']} ل.س'),
+              subtitle: Text(
+                '${book['author']} • ${book['price']} ${isAr ? 'ل.س' : 'SYP'}',
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
               trailing: IconButton(
                 onPressed: () => booksProvider.toggleFavorite(bookId),
-                icon: const Icon(Icons.favorite_rounded, color: Color(0xFFE11D48)),
+                icon: Icon(
+                  Icons.favorite_rounded,
+                  color: colorScheme.error,
+                ),
               ),
             );
           },

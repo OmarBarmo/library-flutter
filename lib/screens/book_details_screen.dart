@@ -13,46 +13,38 @@ class BookDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
     final booksProvider = context.watch<BooksProvider>();
     final lang = context.watch<LanguageProvider>();
     final isAr = lang.isArabic;
 
-    final book = booksProvider.favoriteBooks
-        .cast ()
-        .firstWhere(
-          (b) => b['id'] == bookId,
-      orElse: () => booksProvider.filteredBooks
-          .cast ()
-          .firstWhere((b) => b['id'] == bookId, orElse: () => {}),
-    );
-
+    final book = booksProvider.findBookById(bookId) ?? <String, dynamic>{};
     final isFav = book['is_favorite'] == true;
-    final defaultReturn = CartProvider.defaultReturnDate();
 
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: AppBar(
-          backgroundColor: primaryBlue,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           title: Text(isAr ? 'تفاصيل الكتاب' : 'Book Details'),
           actions: [
             IconButton(
               onPressed: () => booksProvider.toggleFavorite(bookId),
               icon: Icon(
                 isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: isFav ? const Color(0xFFFDA4AF) : Colors.white,
+                color: isFav ? colorScheme.errorContainer : colorScheme.onPrimary,
               ),
             ),
           ],
         ),
         body: book.isEmpty
             ? Center(
-          child: Text(isAr ? 'الكتاب غير متوفر' : 'Book not found'),
+          child: Text(
+            isAr ? 'الكتاب غير متوفر' : 'Book not found',
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          ),
         )
             : SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -62,41 +54,41 @@ class BookDetailsScreen extends StatelessWidget {
               Container(
                 height: 180,
                 decoration: BoxDecoration(
-                  color: primaryBlue.withValues(alpha: 0.1),
+                  color: colorScheme.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: colorScheme.outlineVariant),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.menu_book_rounded,
                   size: 74,
-                  color: primaryBlue,
+                  color: colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colorScheme.surface,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${book['category']}',
-                      style: const TextStyle(
-                        color: primaryBlue,
+                      style: TextStyle(
+                        color: colorScheme.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '${book['title']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -104,13 +96,13 @@ class BookDetailsScreen extends StatelessWidget {
                       isAr
                           ? 'المؤلف: ${book['author']}'
                           : 'Author: ${book['author']}',
-                      style: const TextStyle(color: Color(0xFF64748B)),
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 14),
                     Text(
                       '${book['description']}',
-                      style: const TextStyle(
-                        color: Color(0xFF334155),
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
                         height: 1.6,
                       ),
                     ),
@@ -119,7 +111,9 @@ class BookDetailsScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _MetaTile(
-                            label: isAr ? 'السعر' : 'Price',
+                            label: isAr
+                                ? 'سعر الاستعارة (موحد)'
+                                : 'Borrow Price (Fixed)',
                             value: isAr
                                 ? '${book['price']} ل.س'
                                 : '${book['price']} SYP',
@@ -137,11 +131,17 @@ class BookDetailsScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    _MetaTile(
-                      label: isAr
-                          ? 'موعد الإرجاع الافتراضي (بعد شهر)'
-                          : 'Default return date (+1 month)',
-                      value: defaultReturn,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MetaTile(
+                            label: isAr
+                                ? 'تاريخ إضافة الكتاب'
+                                : 'Date Added',
+                            value: '${book['created_at'] ?? '-'}',
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -157,11 +157,13 @@ class BookDetailsScreen extends StatelessWidget {
                       Map<String, dynamic>.from(book),
                     );
                     final messenger = ScaffoldMessenger.of(context);
-                    messenger.clearSnackBars(); // يقطع أي إشعار قديم فوراً بدل ما يتراكم
+                    messenger.clearSnackBars();
                     messenger.showSnackBar(
                       SnackBar(
                         behavior: SnackBarBehavior.floating,
-                        duration: const Duration(milliseconds: 1200), // سريع (1.2 ثانية)
+                        duration: const Duration(
+                          milliseconds: 1200,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -186,7 +188,8 @@ class BookDetailsScreen extends StatelessWidget {
                     );
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: primaryBlue,
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -213,7 +216,7 @@ class BookDetailsScreen extends StatelessWidget {
                   isFav
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
-                  color: isFav ? const Color(0xFFE11D48) : primaryBlue,
+                  color: isFav ? colorScheme.error : colorScheme.primary,
                 ),
                 label: Text(
                   isFav
@@ -237,21 +240,28 @@ class _MetaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
+          ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
           ),
         ],
       ),

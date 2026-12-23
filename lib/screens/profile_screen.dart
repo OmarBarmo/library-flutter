@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../mock/mock_data.dart';
 import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
+import '../providers/theme_provider.dart';
 import 'archive_screen.dart';
 import 'favorites_screen.dart';
 
@@ -12,9 +13,8 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
+    final themeProvider = context.watch<ThemeProvider>();
     final auth = context.watch<AuthProvider>();
     final lang = context.watch<LanguageProvider>();
     final isAr = lang.isArabic;
@@ -26,10 +26,10 @@ class ProfileScreen extends StatelessWidget {
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: AppBar(
-          backgroundColor: primaryBlue,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           title: Text(isAr ? 'حسابي والإعدادات' : 'Profile & Settings'),
         ),
         body: ListView(
@@ -38,30 +38,34 @@ class ProfileScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '${user?['name'] ?? ''}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
+                      color: colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${isAr ? 'الهاتف' : 'Phone'}: ${user?['phone'] ?? ''}',
-                    style: const TextStyle(color: Color(0xFF64748B)),
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                   if ((profile['bio'] ?? '').toString().isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
                       '${profile['bio']}',
-                      style: const TextStyle(fontSize: 13),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                   ],
                 ],
@@ -69,23 +73,78 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             ListTile(
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              leading: const Icon(Icons.favorite_rounded, color: Color(0xFFE11D48)),
-              title: Text(isAr ? 'قائمة المفضلة' : 'Favorites'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              tileColor: colorScheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: colorScheme.outlineVariant),
+              ),
+              leading: Icon(Icons.favorite_rounded, color: colorScheme.error),
+              title: Text(
+                isAr ? 'قائمة المفضلة' : 'Favorites',
+                style: TextStyle(color: colorScheme.onSurface),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant,
+              ),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const FavoritesScreen()),
               ),
             ),
             const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colorScheme.outlineVariant),
+              ),
+              child: SwitchListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                secondary: Icon(
+                  themeProvider.isDark
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  color: colorScheme.primary,
+                ),
+                title: Text(
+                  isAr ? 'مظهر التطبيق' : 'App Theme',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  themeProvider.isDark
+                      ? (isAr ? 'الوضع الليلي مفعّل' : 'Dark mode enabled')
+                      : (isAr ? 'الوضع النهاري مفعّل' : 'Light mode enabled'),
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
+                value: themeProvider.isDark,
+                onChanged: themeProvider.setDark,
+              ),
+            ),
+            const SizedBox(height: 10),
             ListTile(
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              leading: const Icon(Icons.inventory_2_rounded, color: primaryBlue),
-              title: Text(isAr ? 'أرشيف الكتب المستعارة' : 'Borrow Archive'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              tileColor: colorScheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: colorScheme.outlineVariant),
+              ),
+              leading: Icon(
+                Icons.inventory_2_rounded,
+                color: colorScheme.primary,
+              ),
+              title: Text(
+                isAr ? 'أرشيف الكتب المستعارة' : 'Borrow Archive',
+                style: TextStyle(color: colorScheme.onSurface),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant,
+              ),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ArchiveScreen()),
@@ -100,7 +159,8 @@ class ProfileScreen extends StatelessWidget {
                   Navigator.popUntil(context, (route) => route.isFirst);
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFDC2626),
+                  backgroundColor: colorScheme.error,
+                  foregroundColor: colorScheme.onError,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

@@ -1,4 +1,17 @@
 class MockData {
+
+  static const String demoOtpCode = '123456';
+  static const int otpResendSeconds = 60;
+  static const int otpExpiryMinutes = 5;
+
+  static final Map<String, Map<String, dynamic>> otpRecords = {
+    '0912345678': {
+      'code': demoOtpCode,
+      'expires_at': DateTime.now().add(const Duration(minutes: 5)),
+      'attempts': 0,
+      'verified': false,
+    },
+  };
   static var users = [
     {
       'id': 1,
@@ -51,6 +64,7 @@ class MockData {
       'price': 15000,
       'quantity': 4,
       'description': 'شرح عملي ومبسط للخوارزميات الأساسية وهياكل البيانات.',
+      'created_at': '2026-11-01',
       'cover_url': null,
       'is_favorite': true,
     },
@@ -63,6 +77,7 @@ class MockData {
       'price': 20000,
       'quantity': 2,
       'description': 'دليل سريع لبناء واجهات الموبايل في Flutter.',
+      'created_at': '2026-1-01',
       'cover_url': null,
       'is_favorite': false,
     },
@@ -75,6 +90,7 @@ class MockData {
       'price': 12000,
       'quantity': 6,
       'description': 'رواية خيالية معروفة.',
+      'created_at': '2026-4-01',
       'cover_url': null,
       'is_favorite': true,
     },
@@ -87,6 +103,7 @@ class MockData {
       'price': 18000,
       'quantity': 3,
       'description': 'ملخص تاريخي وثقافي عن دمشق.',
+      'created_at': '2026-7-01',
       'cover_url': null,
       'is_favorite': false,
     },
@@ -99,6 +116,7 @@ class MockData {
       'price': 16000,
       'quantity': 5,
       'description': 'أفكار عملية لبناء العادات اليومية.',
+      'created_at': '2026-9-01',
       'cover_url': null,
       'is_favorite': false,
     },

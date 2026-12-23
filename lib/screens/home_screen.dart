@@ -5,11 +5,11 @@ import '../providers/auth_provider.dart';
 import '../providers/books_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/language_provider.dart';
-import '../providers/notifications_provider.dart';
+// import '../providers/notifications_provider.dart';
 import 'book_details_screen.dart';
 import 'cart_screen.dart';
 import 'my_orders_screen.dart';
-import 'notifications_screen.dart';
+// import 'notifications_screen.dart';
 import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,6 +22,23 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
 
+  static const Map<String, String> _categoryEnMap = {
+    'الكل': 'All',
+    'برمجة': 'Programming',
+    'روايات': 'Novels',
+    'تاريخ': 'History',
+    'تطوير ذات': 'Self-Development',
+    'علوم': 'Science',
+    'رياضيات': 'Mathematics',
+    'فلسفة': 'Philosophy',
+    'أدب': 'Literature',
+  };
+
+  String _localizedCategory(String category, bool isAr) {
+    if (isAr) return category;
+    return _categoryEnMap[category.trim()] ?? category;
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -30,35 +47,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const darkBlue = Color(0xFF0369A1);
-    const bgSlate = Color(0xFFF8FAFC);
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final auth = context.watch<AuthProvider>();
     final booksProvider = context.watch<BooksProvider>();
     final cartProvider = context.watch<CartProvider>();
-    final notifProvider = context.watch<NotificationsProvider>();
+    // final notifProvider = context.watch<NotificationsProvider>();
     final lang = context.watch<LanguageProvider>();
     final isAr = lang.isArabic;
 
     final userId = auth.currentUser?['id'] as int?;
-    final unreadCount = notifProvider.unreadCount(userId);
+    // final unreadCount = notifProvider.unreadCount(userId);
     final books = booksProvider.filteredBooks;
 
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: PreferredSize(
           preferredSize: const Size.fromHeight(76),
           child: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [primaryBlue, darkBlue],
+                colors: isDark
+                    ? [const Color(0xFF0369A1), const Color(0xFF0F172A)]
+                    : [colorScheme.primary, colorScheme.primaryContainer],
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
               ),
-              borderRadius: BorderRadius.only(
+              borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(24),
                 bottomRight: Radius.circular(24),
               ),
@@ -89,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Text(
                             isAr ? 'مكتبة الجامعة' : 'University Library',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
+                              color: Colors.white.withValues(alpha: 0.88),
                               fontSize: 12,
                             ),
                           ),
@@ -102,7 +120,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         context,
                         MaterialPageRoute(builder: (_) => const ProfileScreen()),
                       ),
-                      icon: const Icon(Icons.person_outline_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.person_outline_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                     Stack(
                       alignment: Alignment.center,
@@ -128,47 +149,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 vertical: 1,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE11D48),
+                                color: colorScheme.error,
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
                                 '${cartProvider.totalQuantity}',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: colorScheme.onError,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                 ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        IconButton(
-                          tooltip: isAr ? 'الإشعارات' : 'Notifications',
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const NotificationsScreen(),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.notifications_none_rounded,
-                            color: Colors.white,
-                          ),
-                        ),
-                        if (unreadCount > 0)
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: Container(
-                              width: 9,
-                              height: 9,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFFACC15),
-                                shape: BoxShape.circle,
                               ),
                             ),
                           ),
@@ -201,9 +191,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   hintText: isAr
                       ? 'ابحث عن كتاب أو مؤلف...'
                       : 'Search by title or author...',
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: Color(0xFF64748B),
+                    color: colorScheme.onSurfaceVariant,
                   ),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
@@ -212,18 +202,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       _searchController.clear();
                       booksProvider.search('');
                     },
-                    icon: const Icon(Icons.close_rounded),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colorScheme.surface,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: BorderSide(color: colorScheme.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: primaryBlue, width: 1.5),
+                    borderSide: BorderSide(
+                      color: colorScheme.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -239,15 +235,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   final category = booksProvider.categories[index];
                   final selected = booksProvider.selectedCategory == category;
                   return ChoiceChip(
-                    label: Text(category),
+                    label: Text(_localizedCategory(category, isAr)),
                     selected: selected,
-                    selectedColor: primaryBlue,
-                    backgroundColor: Colors.white,
+                    selectedColor: colorScheme.primary,
+                    backgroundColor: colorScheme.surface,
                     side: BorderSide(
-                      color: selected ? primaryBlue : const Color(0xFFE2E8F0),
+                      color: selected
+                          ? colorScheme.primary
+                          : colorScheme.outlineVariant,
                     ),
                     labelStyle: TextStyle(
-                      color: selected ? Colors.white : const Color(0xFF334155),
+                      color: selected
+                          ? colorScheme.onPrimary
+                          : colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => booksProvider.selectCategory(category),
@@ -263,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   isAr
                       ? 'لا توجد كتب مطابقة للبحث أو التصنيف'
                       : 'No books match your search or category',
-                  style: const TextStyle(color: Color(0xFF64748B)),
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
               )
                   : ListView.separated(
@@ -285,9 +285,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colorScheme.surface,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -295,12 +297,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             width: 58,
                             height: 76,
                             decoration: BoxDecoration(
-                              color: primaryBlue.withValues(alpha: 0.1),
+                              color: colorScheme.primary
+                                  .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.menu_book_rounded,
-                              color: primaryBlue,
+                              color: colorScheme.primary,
                               size: 30,
                             ),
                           ),
@@ -310,9 +313,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${book['category']}',
-                                  style: const TextStyle(
-                                    color: primaryBlue,
+                                  _localizedCategory(
+                                    '${book['category']}',
+                                    isAr,
+                                  ),
+                                  style: TextStyle(
+                                    color: colorScheme.primary,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -320,10 +326,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(height: 3),
                                 Text(
                                   '${book['title']}',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: colorScheme.onSurface,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -331,9 +337,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   '${book['author']}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF64748B),
+                                    color: colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -341,18 +347,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                   isAr
                                       ? '${book['price']} ل.س'
                                       : '${book['price']} SYP',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A),
+                                    color: colorScheme.onSurface,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right_rounded,
-                            color: Color(0xFF94A3B8),
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ],
                       ),
@@ -365,12 +371,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: 0,
-          backgroundColor: Colors.white,
-          selectedItemColor: primaryBlue,
-          unselectedItemColor: const Color(0xFF64748B),
+          backgroundColor: colorScheme.surface,
+          selectedItemColor: colorScheme.primary,
+          unselectedItemColor: colorScheme.onSurfaceVariant,
           onTap: (index) {
             if (index == 1) {
-              Navigator.push(
+              Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (_) => const MyOrdersScreen()),
               );

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/language_provider.dart';
-import '../providers/notifications_provider.dart';
+// import '../providers/notifications_provider.dart';
 import '../providers/orders_provider.dart';
 import 'my_orders_screen.dart';
-import 'package:flutter/services.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -25,15 +25,6 @@ class _CartScreenState extends State<CartScreen> {
   void dispose() {
     _locationController.dispose();
     super.dispose();
-  }
-
-  String _formatDefaultReturnDate() {
-    final now = DateTime.now();
-    final nextMonth = DateTime(now.year, now.month + 1, now.day);
-    final y = nextMonth.year.toString().padLeft(4, '0');
-    final m = nextMonth.month.toString().padLeft(2, '0');
-    final d = nextMonth.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
   }
 
   void _showFastSnackBar(BuildContext context, String message) {
@@ -107,7 +98,6 @@ class _CartScreenState extends State<CartScreen> {
 
     final userId = (auth.currentUser?['id'] as int?) ?? 1;
     final locationInfo = _locationController.text.trim();
-    final returnDate = _formatDefaultReturnDate();
 
     final cartItems = cart.items.map((item) {
       final map = Map<String, dynamic>.from(item);
@@ -119,7 +109,8 @@ class _CartScreenState extends State<CartScreen> {
         'title': map['title'] ?? '',
         'quantity': map['quantity'] ?? 1,
         'unit_price': unitPrice,
-        'return_date': map['return_date'] ?? returnDate,
+        'borrow_days': map['borrow_days'] ?? 99,
+        'return_date': map['return_date'] ?? CartProvider.defaultReturnDate(),
       };
     }).toList();
 
@@ -129,9 +120,6 @@ class _CartScreenState extends State<CartScreen> {
       cartItems: cartItems,
       paymentInfo: _paymentMethodNote,
     );
-
-    // إذا كان عندك دالة إضافة إشعار في NotificationsProvider اربطها هنا بعد التأكد من اسمها
-    final _ = context.read<NotificationsProvider>();
 
     cart.clearCart();
     _locationController.clear();
@@ -152,21 +140,19 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
     final cart = context.watch<CartProvider>();
     final lang = context.watch<LanguageProvider>();
     final isAr = lang.isArabic;
-    final defaultReturnDate = _formatDefaultReturnDate();
+    final defaultReturnDate = CartProvider.defaultReturnDate();
 
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: AppBar(
-          backgroundColor: primaryBlue,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           title: Text(
             isAr ? 'طلبية الاستعارة' : 'Borrow Cart',
             style: const TextStyle(fontWeight: FontWeight.w700),
@@ -177,18 +163,18 @@ class _CartScreenState extends State<CartScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.shopping_bag_outlined,
                 size: 60,
-                color: Color(0xFF94A3B8),
+                color: colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 12),
               Text(
                 isAr ? 'سلة الاستعارة فارغة' : 'Your cart is empty',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -201,10 +187,13 @@ class _CartScreenState extends State<CartScreen> {
             children: [
               ...List.generate(cart.items.length, (index) {
                 final item = cart.items[index];
-                final bookId = ((item['book_id'] ?? item['id']) as num).toInt();
+                final bookId =
+                ((item['book_id'] ?? item['id']) as num).toInt();
                 final title = '${item['title'] ?? ''}';
                 final unitPrice =
-                    ((item['unit_price'] ?? item['price']) as num?)?.toInt() ?? 0;
+                    ((item['unit_price'] ?? item['price']) as num?)
+                        ?.toInt() ??
+                        0;
                 final qty = (item['quantity'] as num?)?.toInt() ?? 1;
                 final maxQty =
                     (item['max_quantity'] as num?)?.toInt() ?? 99;
@@ -215,9 +204,9 @@ class _CartScreenState extends State<CartScreen> {
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colorScheme.surface,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: colorScheme.outlineVariant),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,32 +215,80 @@ class _CartScreenState extends State<CartScreen> {
                         children: [
                           IconButton(
                             onPressed: () => cart.removeBook(bookId),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.delete_outline_rounded,
-                              color: Color(0xFFE11D48),
+                              color: colorScheme.error,
                             ),
                           ),
                           Expanded(
                             child: Text(
                               title,
                               textAlign: TextAlign.end,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                                color: colorScheme.onSurface,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      Text(
-                        isAr
-                            ? 'موعد الإرجاع: $returnDate'
-                            : 'Return date: $returnDate',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 125,
+                            child: TextFormField(
+                              initialValue: '${item['borrow_days'] ?? 99}',
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(2),
+                              ],
+                              decoration: InputDecoration(
+                                isDense: true,
+                                labelText:
+                                isAr ? 'الأيام (1-99)' : 'Days (1-99)',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: colorScheme.outlineVariant,
+                                  ),
+                                ),
+                              ),
+                              validator: (val) {
+                                final parsed =
+                                int.tryParse((val ?? '').trim());
+                                if (parsed == null ||
+                                    parsed < 1 ||
+                                    parsed > 99) {
+                                  return isAr ? 'من 1 إلى 99' : '1 to 99';
+                                }
+                                return null;
+                              },
+                              onChanged: (val) {
+                                final parsed = int.tryParse(val.trim());
+                                if (parsed != null) {
+                                  cart.updateBorrowDays(bookId, parsed);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              isAr
+                                  ? 'الإرجاع: $returnDate (سعر موحد)'
+                                  : 'Return: $returnDate (Fixed)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -261,25 +298,27 @@ class _CartScreenState extends State<CartScreen> {
                             isAr
                                 ? '${unitPrice * qty} ل.س'
                                 : '${unitPrice * qty} SYP',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: primaryBlue,
+                              color: colorScheme.primary,
                             ),
                           ),
                           Row(
                             children: [
                               IconButton(
-                                onPressed: () => cart.decrementQuantity(bookId),
+                                onPressed: () =>
+                                    cart.decrementQuantity(bookId),
                                 icon: const Icon(
                                   Icons.remove_circle_outline_rounded,
                                 ),
                               ),
                               Text(
                                 '$qty',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 15,
+                                  color: colorScheme.onSurface,
                                 ),
                               ),
                               IconButton(
@@ -302,9 +341,6 @@ class _CartScreenState extends State<CartScreen> {
               TextFormField(
                 controller: _locationController,
                 textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  FilteringTextInputFormatter.deny(RegExp(r'[0-9٠-٩]')),
-                ],
                 decoration: InputDecoration(
                   labelText: isAr
                       ? 'الموقع / عنوان التسليم *'
@@ -314,18 +350,19 @@ class _CartScreenState extends State<CartScreen> {
                       : 'e.g. Damascus - Al-Midan',
                   prefixIcon: const Icon(Icons.location_on_outlined),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colorScheme.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide:
+                    BorderSide(color: colorScheme.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: primaryBlue,
+                    borderSide: BorderSide(
+                      color: colorScheme.primary,
                       width: 1.5,
                     ),
                   ),
@@ -342,11 +379,6 @@ class _CartScreenState extends State<CartScreen> {
                         ? 'أدخل عنواناً واضحاً (4 أحرف على الأقل)'
                         : 'Enter a valid address (at least 4 chars)';
                   }
-                  if (RegExp(r'[0-9٠-٩]').hasMatch(text)) {
-                    return isAr
-                        ? 'يجب ألا يحتوي العنوان على أرقام'
-                        : 'Address must not contain numbers';
-                  }
                   return null;
                 },
               ),
@@ -362,8 +394,9 @@ class _CartScreenState extends State<CartScreen> {
                       : 'Payment: $_paymentMethodNote'),
                 ),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: primaryBlue,
+                  backgroundColor: colorScheme.surface,
+                  foregroundColor: colorScheme.primary,
+                  side: BorderSide(color: colorScheme.outlineVariant),
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -374,9 +407,9 @@ class _CartScreenState extends State<CartScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colorScheme.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -385,9 +418,9 @@ class _CartScreenState extends State<CartScreen> {
                       isAr
                           ? '${cart.totalPrice} ل.س'
                           : '${cart.totalPrice} SYP',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: primaryBlue,
+                        color: colorScheme.primary,
                         fontSize: 15,
                       ),
                     ),
@@ -395,9 +428,9 @@ class _CartScreenState extends State<CartScreen> {
                       isAr
                           ? 'الإجمالي (${cart.totalQuantity} نسخ)'
                           : 'Total (${cart.totalQuantity} copies)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: colorScheme.onSurface,
                       ),
                     ),
                   ],
@@ -407,7 +440,8 @@ class _CartScreenState extends State<CartScreen> {
               FilledButton(
                 onPressed: () => _submitOrder(context),
                 style: FilledButton.styleFrom(
-                  backgroundColor: primaryBlue,
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: colorScheme.onPrimary,
                   minimumSize: const Size.fromHeight(50),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

@@ -11,6 +11,29 @@ class CartProvider extends ChangeNotifier {
     final d = target.day.toString().padLeft(2, '0');
     return '$y-$m-$d';
   }
+  static int clampBorrowDays(int days) {
+    if (days < 1) return 1;
+    if (days > 30) return 30;
+    return days;
+  }
+
+  static String returnDateForDays(int days) {
+    final safeDays = clampBorrowDays(days);
+    final target = DateTime.now().add(Duration(days: safeDays));
+    final y = target.year.toString().padLeft(4, '0');
+    final m = target.month.toString().padLeft(2, '0');
+    final d = target.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  void updateBorrowDays(int bookId, int days) {
+    final index = items.indexWhere((item) => item['book_id'] == bookId);
+    if (index == -1) return;
+    final safeDays = clampBorrowDays(days);
+    items[index]['borrow_days'] = safeDays;
+    items[index]['return_date'] = returnDateForDays(safeDays);
+    notifyListeners();
+  }
 
   int get totalQuantity {
     int sum = 0;
@@ -52,7 +75,8 @@ class CartProvider extends ChangeNotifier {
       'unit_price': book['price'] as int? ?? 0,
       'max_quantity': maxStock,
       'quantity': 1,
-      'return_date': defaultReturnDate(),
+      'borrow_days': 30,
+      'return_date': returnDateForDays(30),
     });
     notifyListeners();
   }

@@ -1,9 +1,13 @@
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
-import 'package:flutter/services.dart';
+import '../providers/theme_provider.dart';
+import 'otp_verification_screen.dart';
+import '../mock/mock_data.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -46,18 +50,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  void _handleRegister(bool isAr) {
+  Future<void> _handleRegister(bool isAr) async {
     FocusScope.of(context).unfocus();
     setState(() => _errorMessage = null);
 
     if (!_formKey.currentState!.validate()) return;
 
     final auth = context.read<AuthProvider>();
-    final success = auth.register(
-      _nameController.text.trim(),
-      _phoneController.text.trim(),
-      _passwordController.text,
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final password = _passwordController.text;
+
+    if (MockData.users.any((u) => u['phone'] == phone)) {
+      setState(() {
+        _errorMessage = isAr
+            ? 'رقم الهاتف مسجل مسبقاً'
+            : 'Phone number is already registered';
+      });
+      return;
+    }
+
+    final sent = await auth.sendOtp(phone);
+    if (!mounted) return;
+
+    if (!sent) {
+      setState(() {
+        _errorMessage = auth.otpError ??
+            (isAr ? 'تعذر إرسال رمز التحقق' : 'Failed to send OTP');
+      });
+      return;
+    }
+
+    final verified = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OtpVerificationScreen(phone: phone),
+      ),
     );
+    if (!mounted) return;
+
+    if (verified != true) return;
+
+    final success = auth.register(name, phone, password);
+    auth.resetOtpState();
 
     if (!success) {
       setState(() {
@@ -83,29 +118,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const darkBlue = Color(0xFF0369A1);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final auth = context.watch<AuthProvider>();
     final lang = context.watch<LanguageProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final isAr = lang.isArabic;
 
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         body: Column(
           children: [
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [primaryBlue, darkBlue],
+                  colors: isDark
+                      ? [const Color(0xFF0369A1), const Color(0xFF0F172A)]
+                      : [
+                    colorScheme.primary,
+                    colorScheme.primaryContainer,
+                  ],
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
                 ),
-                borderRadius: BorderRadius.only(
+                borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(32),
                   bottomRight: Radius.circular(32),
                 ),
@@ -130,22 +170,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             backgroundColor: Colors.white.withValues(alpha: 0.16),
                           ),
                         ),
-                        TextButton.icon(
-                          onPressed: lang.toggleLanguage,
-                          icon: const Icon(Icons.language, color: Colors.white, size: 18),
-                          label: Text(
-                            isAr ? 'EN' : 'عربي',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton.icon(
+                              onPressed: themeProvider.toggleTheme,
+                              icon: Icon(
+                                isDark
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isAr
+                                    ? (isDark ? 'نهاري' : 'ليلي')
+                                    : (isDark ? 'Light' : 'Dark'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                backgroundColor:
+                                Colors.white.withValues(alpha: 0.16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                             ),
-                          ),
-                          style: TextButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: 0.16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                            const SizedBox(width: 8),
+                            TextButton.icon(
+                              onPressed: lang.toggleLanguage,
+                              icon: const Icon(
+                                Icons.language,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isAr ? 'EN' : 'عربي',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                backgroundColor:
+                                Colors.white.withValues(alpha: 0.16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ],
                     ),
@@ -161,8 +238,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 4),
                     Text(
                       isAr
-                          ? 'بعد الإنشاء ستعود لتسجيل الدخول'
-                          : 'You will return to login after creating your account',
+                          ? 'بعد تأكيد الرمز ستعود لتسجيل الدخول'
+                          : 'You will return to login after verifying your code',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 14,
@@ -181,12 +258,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colorScheme.surface,
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: colorScheme.outlineVariant),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                            color: colorScheme.shadow.withValues(alpha: 0.06),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -199,10 +276,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           children: [
                             Text(
                               isAr ? 'الاسم الكامل' : 'Full Name',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: colorScheme.onSurface,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -211,7 +288,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               decoration: _inputDecoration(
                                 hint: isAr ? 'مثال: سارة أحمد' : 'e.g. Sara Ahmad',
                                 icon: Icons.person_rounded,
-                                primaryBlue: primaryBlue,
                               ),
                               validator: (v) => (v == null || v.trim().length < 2)
                                   ? (isAr ? 'أدخل الاسم الكامل' : 'Enter full name')
@@ -220,10 +296,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             const SizedBox(height: 16),
                             Text(
                               isAr ? 'رقم الهاتف' : 'Phone Number',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: colorScheme.onSurface,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -233,23 +309,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 controller: _phoneController,
                                 keyboardType: TextInputType.phone,
                                 inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly, // يمنع كتابة أي شي غير الأرقام
-                                  LengthLimitingTextInputFormatter(10),   // يحدد الحد الأقصى بـ 10 أرقام
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(10),
                                 ],
                                 decoration: InputDecoration(
                                   labelText: isAr ? 'رقم الهاتف' : 'Phone Number',
                                   hintText: '09XXXXXXXX',
                                   prefixIcon: const Icon(Icons.phone_outlined),
                                   filled: true,
-                                  fillColor: Colors.white,
+                                  fillColor: colorScheme.surface,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(
+                                      color: colorScheme.outlineVariant,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide(
+                                      color: colorScheme.primary,
+                                      width: 1.6,
+                                    ),
                                   ),
                                 ),
                                 validator: (value) {
                                   final phone = value?.trim() ?? '';
                                   if (phone.isEmpty) {
-                                    return isAr ? 'الرجاء إدخال رقم الهاتف' : 'Please enter phone number';
+                                    return isAr
+                                        ? 'الرجاء إدخال رقم الهاتف'
+                                        : 'Please enter phone number';
                                   }
                                   if (!RegExp(r'^09[0-9]+$').hasMatch(phone)) {
                                     return isAr
@@ -268,10 +359,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             const SizedBox(height: 16),
                             Text(
                               isAr ? 'كلمة المرور' : 'Password',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: colorScheme.onSurface,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -283,7 +374,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 decoration: _inputDecoration(
                                   hint: isAr ? '8+ أحرف وأرقام' : '8+ letters & digits',
                                   icon: Icons.lock_rounded,
-                                  primaryBlue: primaryBlue,
                                   suffix: IconButton(
                                     onPressed: () => setState(
                                           () => _obscurePassword = !_obscurePassword,
@@ -292,7 +382,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       _obscurePassword
                                           ? Icons.visibility_off_rounded
                                           : Icons.visibility_rounded,
-                                      color: const Color(0xFF64748B),
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
@@ -307,14 +397,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF2F2),
+                                  color: colorScheme.errorContainer,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFFECACA)),
+                                  border: Border.all(
+                                    color: colorScheme.error.withValues(alpha: 0.4),
+                                  ),
                                 ),
                                 child: Text(
                                   _errorMessage!,
-                                  style: const TextStyle(
-                                    color: Color(0xFFDC2626),
+                                  style: TextStyle(
+                                    color: colorScheme.onErrorContainer,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -324,15 +416,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             SizedBox(
                               height: 50,
                               child: FilledButton(
-                                onPressed: () => _handleRegister(isAr),
+                                onPressed: auth.isSendingOtp
+                                    ? null
+                                    : () => _handleRegister(isAr),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: primaryBlue,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: colorScheme.primary,
+                                  foregroundColor: colorScheme.onPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                 ),
-                                child: Text(
+                                child: auth.isSendingOtp
+                                    ? SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: colorScheme.onPrimary,
+                                  ),
+                                )
+                                    : Text(
                                   isAr ? 'إنشاء الحساب' : 'Create Account',
                                   style: const TextStyle(
                                     fontSize: 16,
@@ -358,32 +461,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
   InputDecoration _inputDecoration({
     required String hint,
     required IconData icon,
-    required Color primaryBlue,
     Widget? suffix,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-      prefixIcon: Icon(icon, color: const Color(0xFF64748B), size: 20),
+      hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+      prefixIcon: Icon(
+        icon,
+        color: colorScheme.onSurfaceVariant,
+        size: 20,
+      ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: colorScheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: primaryBlue, width: 1.6),
+        borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+        borderSide: BorderSide(color: colorScheme.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.6),
+        borderSide: BorderSide(color: colorScheme.error, width: 1.6),
       ),
     );
   }

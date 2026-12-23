@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import 'forgot_password_screen.dart';
 import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
+import '../providers/theme_provider.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -62,31 +63,35 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const darkBlue = Color(0xFF0369A1);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final lang = context.watch<LanguageProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final isAr = lang.isArabic;
 
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         body: Column(
           children: [
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 34),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [primaryBlue, darkBlue],
+                  colors: isDark
+                      ? [const Color(0xFF0C4A6E), const Color(0xFF0F172A)]
+                      : [
+                    colorScheme.primary,
+                    colorScheme.primaryContainer,
+                  ],
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
                 ),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
                 ),
               ),
               child: SafeArea(
@@ -101,38 +106,75 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: 54,
                           height: 54,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: colorScheme.onPrimary.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.menu_book_rounded,
                             color: Colors.white,
                             size: 30,
                           ),
                         ),
-                        TextButton.icon(
-                          onPressed: lang.toggleLanguage,
-                          icon: const Icon(Icons.language, color: Colors.white, size: 18),
-                          label: Text(
-                            isAr ? 'EN' : 'عربي',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton.icon(
+                              onPressed: themeProvider.toggleTheme,
+                              icon: Icon(
+                                isDark
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_rounded,
+                                  color: Colors.white,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isAr
+                                    ? (isDark ? 'نهاري' : 'ليلي')
+                                    : (isDark ? 'Light' : 'Dark'),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                backgroundColor:  Colors.white
+                                    .withValues(alpha: 0.16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                             ),
-                          ),
-                          style: TextButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: 0.16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                            const SizedBox(width: 8),
+                            TextButton.icon(
+                              onPressed: lang.toggleLanguage,
+                              icon: Icon(
+                                Icons.language,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isAr ? 'EN' : 'عربي',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.white
+                                    .withValues(alpha: 0.16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Text(
                       isAr ? 'مكتبة الجامعة' : 'University Library',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
@@ -144,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? 'سجّل دخولك لتصفح الكتب وإدارة طلباتك'
                           : 'Sign in to browse books and manage orders',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: Colors.white,
                         fontSize: 14,
                       ),
                     ),
@@ -161,12 +203,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colorScheme.surface,
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: colorScheme.outlineVariant),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                            color: colorScheme.shadow.withValues(alpha: 0.06),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -179,19 +221,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Text(
                               isAr ? 'تسجيل الدخول' : 'Sign In',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                                color: colorScheme.onSurface,
                               ),
                             ),
                             const SizedBox(height: 18),
                             Text(
                               isAr ? 'رقم الهاتف' : 'Phone Number',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: colorScheme.onSurface,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -203,22 +245,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                 decoration: _inputDecoration(
                                   hint: '0912345678',
                                   icon: Icons.phone_iphone_rounded,
-                                  primaryBlue: primaryBlue,
                                 ),
                                 validator: (v) => (v == null || v.trim().isEmpty)
-                                    ? (isAr ? 'أدخل رقم الهاتف' : 'Enter phone number')
+                                    ? (isAr
+                                    ? 'أدخل رقم الهاتف'
+                                    : 'Enter phone number')
                                     : null,
                               ),
                             ),
                             const SizedBox(height: 16),
                             Text(
                               isAr ? 'كلمة المرور' : 'Password',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: colorScheme.onSurface,
                               ),
                             ),
+
                             const SizedBox(height: 8),
                             Directionality(
                               textDirection: TextDirection.ltr,
@@ -228,7 +272,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 decoration: _inputDecoration(
                                   hint: '••••••••',
                                   icon: Icons.lock_rounded,
-                                  primaryBlue: primaryBlue,
                                   suffix: IconButton(
                                     onPressed: () => setState(
                                           () => _obscurePassword = !_obscurePassword,
@@ -237,13 +280,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                       _obscurePassword
                                           ? Icons.visibility_off_rounded
                                           : Icons.visibility_rounded,
-                                      color: const Color(0xFF64748B),
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
                                 validator: (v) => (v == null || v.isEmpty)
-                                    ? (isAr ? 'أدخل كلمة المرور' : 'Enter password')
+                                    ? (isAr
+                                    ? 'أدخل كلمة المرور'
+                                    : 'Enter password')
                                     : null,
+                              ),
+                            ),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                                  );
+                                },
+                                child: Text(isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?'),
                               ),
                             ),
                             if (_errorMessage != null) ...[
@@ -254,23 +311,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF2F2),
+                                  color: colorScheme.errorContainer,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFFECACA)),
+                                  border: Border.all(
+                                    color:
+                                    colorScheme.error.withValues(alpha: 0.4),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.error_outline_rounded,
                                       size: 18,
-                                      color: Color(0xFFDC2626),
+                                      color: colorScheme.onErrorContainer,
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         _errorMessage!,
-                                        style: const TextStyle(
-                                          color: Color(0xFFDC2626),
+                                        style: TextStyle(
+                                          color: colorScheme.onErrorContainer,
                                           fontSize: 13,
                                         ),
                                       ),
@@ -285,8 +345,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: FilledButton(
                                 onPressed: () => _handleLogin(isAr),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: primaryBlue,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: colorScheme.primary,
+                                  foregroundColor: colorScheme.onPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -305,9 +365,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  isAr ? 'ليس لديك حساب؟' : "Don't have an account?",
-                                  style: const TextStyle(
-                                    color: Color(0xFF64748B),
+                                  isAr
+                                      ? 'ليس لديك حساب؟'
+                                      : "Don't have an account?",
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -322,9 +384,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   },
                                   child: Text(
                                     isAr ? 'إنشاء حساب جديد' : 'Create account',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      color: primaryBlue,
+                                      color: colorScheme.primary,
                                     ),
                                   ),
                                 ),
@@ -347,32 +409,36 @@ class _LoginScreenState extends State<LoginScreen> {
   InputDecoration _inputDecoration({
     required String hint,
     required IconData icon,
-    required Color primaryBlue,
     Widget? suffix,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
-      prefixIcon: Icon(icon, color: const Color(0xFF64748B), size: 20),
+      hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+      prefixIcon: Icon(
+        icon,
+        color: colorScheme.onSurfaceVariant,
+        size: 20,
+      ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: colorScheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: primaryBlue, width: 1.6),
+        borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+        borderSide: BorderSide(color: colorScheme.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.6),
+        borderSide: BorderSide(color: colorScheme.error, width: 1.6),
       ),
     );
   }

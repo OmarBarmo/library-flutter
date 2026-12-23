@@ -5,15 +5,14 @@ import '../providers/auth_provider.dart';
 import '../providers/language_provider.dart';
 import '../providers/orders_provider.dart';
 import '../widgets/order_status_badge.dart';
+import 'home_screen.dart';
 
 class MyOrdersScreen extends StatelessWidget {
   const MyOrdersScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0284C7);
-    const bgSlate = Color(0xFFF8FAFC);
-
+    final colorScheme = Theme.of(context).colorScheme;
     final auth = context.watch<AuthProvider>();
     final ordersProvider = context.watch<OrdersProvider>();
     final lang = context.watch<LanguageProvider>();
@@ -25,17 +24,33 @@ class MyOrdersScreen extends StatelessWidget {
     return Directionality(
       textDirection: lang.textDirection,
       child: Scaffold(
-        backgroundColor: bgSlate,
+        backgroundColor: colorScheme.surfaceContainerLowest,
         appBar: AppBar(
-          backgroundColor: primaryBlue,
-          foregroundColor: Colors.white,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+          leading: IconButton(
+            tooltip: isAr ? 'رجوع' : 'Back',
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const HomeScreen()),
+                );
+              }
+            },
+            icon: Icon(
+              isAr ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+            ),
+          ),
           title: Text(isAr ? 'طلباتي (عرض فقط)' : 'My Orders (Read-only)'),
         ),
         body: orders.isEmpty
             ? Center(
           child: Text(
             isAr ? 'لا توجد طلبات حالية' : 'No active orders',
-            style: const TextStyle(color: Color(0xFF64748B)),
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
           ),
         )
             : ListView.separated(
@@ -51,9 +66,9 @@ class MyOrdersScreen extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,9 +78,10 @@ class MyOrdersScreen extends StatelessWidget {
                     children: [
                       Text(
                         '${isAr ? 'طلب' : 'Order'} #${order['id']}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
+                          color: colorScheme.onSurface,
                         ),
                       ),
                       OrderStatusBadge(status: '${order['status']}'),
@@ -74,12 +90,15 @@ class MyOrdersScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     '${isAr ? 'التاريخ' : 'Date'}: ${order['created_at']} • ${order['location_info']}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const Divider(height: 18),
+                  Divider(
+                    height: 18,
+                    color: colorScheme.outlineVariant,
+                  ),
                   ...items.map(
                         (item) => Padding(
                       padding: const EdgeInsets.only(bottom: 6),
@@ -89,14 +108,17 @@ class MyOrdersScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               '${item['title']} × ${item['quantity']}',
-                              style: const TextStyle(fontSize: 13),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colorScheme.onSurface,
+                              ),
                             ),
                           ),
                           Text(
                             '${isAr ? 'إرجاع' : 'Return'}: ${item['return_date']}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: primaryBlue,
+                              color: colorScheme.primary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -108,6 +130,32 @@ class MyOrdersScreen extends StatelessWidget {
               ),
             );
           },
+        ),
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: 1,
+          backgroundColor: colorScheme.surface,
+          selectedItemColor: colorScheme.primary,
+          unselectedItemColor: colorScheme.onSurfaceVariant,
+          onTap: (index) {
+            if (index == 0) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const HomeScreen()),
+              );
+            }
+          },
+          items: [
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.home_outlined),
+              activeIcon: const Icon(Icons.home_rounded),
+              label: isAr ? 'الرئيسية' : 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.receipt_long_outlined),
+              activeIcon: const Icon(Icons.receipt_long_rounded),
+              label: isAr ? 'طلباتي' : 'My Orders',
+            ),
+          ],
         ),
       ),
     );
